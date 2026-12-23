@@ -36,7 +36,8 @@ const BlogList = () => {
 
   return (
     <div>
-      <div className="flex justify-center gap-4 sm:gap-8 my-10 relative bg-white/10 backdrop-blur-md rounded-full px-4 py-2 shadow-lg border border-white/20 w-fit mx-auto">
+      <div className="w-fit max-w-[calc(100%-2rem)] mx-auto my-10 bg-white/10 backdrop-blur-md rounded-full shadow-lg border border-white/20 overflow-x-auto">
+      <div className="flex w-max gap-2 sm:gap-8 px-4 py-2">
         {blogCategories.map((item) => (
           <div key={item} className="relative">
             <button
@@ -51,6 +52,7 @@ const BlogList = () => {
             </button>
           </div>
         ))}
+      </div>
       </div>
       {isLoading && <div className="text-center text-zinc-300">Loading...</div>}
       {error && <div className="text-center text-red-400">{error.response?.data?.message || error.message}</div>}
