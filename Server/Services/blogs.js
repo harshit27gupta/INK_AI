@@ -13,18 +13,26 @@ export const createBlog = async (req, author) => {
     throw new HttpError(400, "All fields are required");
   }
   const blog = validate(schemas.blog, input);
+  const description = cleanHtml(blog.description);
+  if (!excerpt(description) && !description.includes("<img")) throw new HttpError(400, "Please write something in your post");
   if (!req.file) throw new HttpError(400, "A thumbnail image is required");
 
-  const { filePath } = await imagekit.upload({
-    file: req.file.buffer,
-    fileName: req.file.originalname,
-    folder: "/blogs",
-  });
+  let filePath;
+  try {
+    ({ filePath } = await imagekit.upload({
+      file: req.file.buffer,
+      fileName: req.file.originalname,
+      folder: "/blogs",
+    }));
+  } catch (error) {
+    console.error("Image upload failed:", error.message);
+    throw new HttpError(503, "The image could not be uploaded right now. Please try again later.");
+  }
   const image = imagekit.url({
     path: filePath,
     transformation: [{ width: "1280", quality: "auto", format: "webp" }],
   });
-  return Blog.create({ ...blog, description: cleanHtml(blog.description), image, author });
+  return Blog.create({ ...blog, description, image, author });
 };
 
 // One page of posts for the card grid, with a short excerpt instead of the full post.

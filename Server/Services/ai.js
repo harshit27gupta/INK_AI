@@ -1,8 +1,16 @@
 import generate from "../Configs/gemini.js";
+import { HttpError } from "../Middleware/errors.js";
 
-export const writeBlog = (topic) => generate(
-  `Write a professional blog post about "${topic}" using relevant keywords, engaging tone, proper structure (introduction, body, conclusion), and do not include seo optimized tags. Do not ask for clarification, just write the article directly like a professional human blogger.`,
-);
+export const writeBlog = async (topic) => {
+  try {
+    return await generate(
+      `Write a professional blog post about "${topic}" using relevant keywords, engaging tone, proper structure (introduction, body, conclusion), and do not include seo optimized tags. Do not ask for clarification, just write the article directly like a professional human blogger.`,
+    );
+  } catch (error) {
+    console.error("AI writing failed:", error.message);
+    throw new HttpError(503, "AI writing is not available right now. Please try again later.");
+  }
+};
 
 // Returns "approve", "disapprove" or "cannot say". Anything unclear, including an
 // AI error, is "cannot say", which leaves the comment for the admin.
