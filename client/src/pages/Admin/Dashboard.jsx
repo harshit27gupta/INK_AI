@@ -20,7 +20,7 @@ const Dashboard = () => {
         isLoading: dashboardLoading,
         error: dashboardError
     } = useQuery({
-        queryKey: ['dashboard', role],
+        queryKey: ['dashboard', role, user?._id],
         queryFn: () => fetchDashboardData(axios, role),
         staleTime: 1000 * 60 * 5,
         cacheTime: 1000 * 60 * 10,
