@@ -31,17 +31,17 @@ const YourBlogs = () => {
     enabled: !!user
   });
 
-  if (isLoading) return <div>Loading...</div>;
-  if (error) return <div className="ml-64 p-8 text-red-400">{error.message}</div>;
+  if (isLoading) return <div className="md:ml-64 p-8 text-zinc-200">Loading...</div>;
+  if (error) return <div className="md:ml-64 p-8 text-red-400">{error.message}</div>;
   const blogs = data.pages.flatMap((page) => page.blogs);
 
   return (
-    <div className="ml-64 min-h-screen p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+    <div className="md:ml-64 min-h-screen px-4 pt-4 pb-28 md:p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
       <h1 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-10 drop-shadow-lg">Your Blogs</h1>
       {blogs.length === 0 ? (
         <div className="text-zinc-200 text-lg">You have not written any blogs yet.</div>
       ) : (
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-10 pl-2 sm:pl-4 md:pl-8 pr-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-8">
           {blogs.map((blog) => <YourBlogCard key={blog._id} blog={blog} />)}
         </div>
       )}
