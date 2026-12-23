@@ -20,8 +20,8 @@ const About = () => (
       <li><strong>Newsletter Subscription:</strong> Stay updated with the latest posts and news.</li>
       <li><strong>Performance Optimizations:</strong> React Query caching, MongoDB indexing, and code splitting for a fast, smooth experience.</li>
       <li><strong>Modern UI/UX:</strong> Beautiful, responsive design with dark mode, skeleton loaders, and accessibility best practices.</li>
-      <li><strong>Secure Authentication:</strong> Register, login, and manage your profile securely.</li>
-      <li><strong>Admin Controls:</strong> Approve blogs and comments, manage users, and keep the community safe.</li>
+      <li><strong>Secure Authentication:</strong> Hashed passwords, expiring sessions and limits on login attempts.</li>
+      <li><strong>Admin Controls:</strong> Publish, unpublish or delete any blog, and approve comments the AI is unsure about.</li>
     </ul>
     <h2 className="text-2xl font-bold mb-2 bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">Our Mission</h2>
     <p className="text-md text-zinc-600 dark:text-zinc-400 mb-2">

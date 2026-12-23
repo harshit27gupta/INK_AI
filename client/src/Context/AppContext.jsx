@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useEffect, useCallback } from "react";
+import { createContext, useContext, useState, useEffect, useCallback, useRef } from "react";
 import axios from "axios";
 import { useNavigate } from "react-router-dom";
 import toast from "react-hot-toast";
@@ -13,47 +13,6 @@ export const AppProvider = ({ children }) => {
     const [user, setUser] = useState(JSON.parse(localStorage.getItem("user")));
     const [input, setInput] = useState("");
     const [loading, setLoading] = useState(true);
-
-    // Check token expiration
-    const checkTokenExpiration = useCallback(() => {
-        if (token) {
-            try {
-                const decoded = jwtDecode(token);
-                const currentTime = Date.now() / 1000; // Convert to seconds
-                
-                if (decoded.exp < currentTime) {
-                    // Token has expired
-                    updateToken(null);
-                    updateUser(null);
-                    navigate("/");
-                    toast.error("Session expired. Please login again.");
-                } else {
-                    // Token is still valid, check if it's about to expire
-                    const timeUntilExpiration = decoded.exp - currentTime;
-                    if (timeUntilExpiration < 300) { // 5 minutes before expiration
-                        toast.warning("Your session will expire soon. Please save your work.");
-                    }
-                }
-            } catch (error) {
-                console.error('Error checking token expiration:', error);
-                // If there's an error decoding the token, it's probably invalid
-                updateToken(null);
-                updateUser(null);
-                navigate("/");
-            }
-        }
-    }, [token, navigate]);
-
-    // Set up periodic token check
-    useEffect(() => {
-        // Check immediately
-        checkTokenExpiration();
-        
-        // Then check every minute
-        const interval = setInterval(checkTokenExpiration, 60000);
-        
-        return () => clearInterval(interval);
-    }, [checkTokenExpiration]);
 
     // Synchronized token update function
     const updateToken = useCallback((newToken) => {
@@ -76,6 +35,52 @@ export const AppProvider = ({ children }) => {
         }
         setUser(newUser);
     }, []);
+
+    const expiryWarned = useRef(false);
+
+    // Check token expiration
+    const checkTokenExpiration = useCallback(() => {
+        if (token) {
+            try {
+                const decoded = jwtDecode(token);
+                const currentTime = Date.now() / 1000; // Convert to seconds
+                
+                if (decoded.exp < currentTime) {
+                    // Token has expired
+                    updateToken(null);
+                    updateUser(null);
+                    navigate("/");
+                    toast.error("Session expired. Please login again.");
+                } else {
+                    // Token is still valid, check if it's about to expire
+                    const timeUntilExpiration = decoded.exp - currentTime;
+                    if (timeUntilExpiration < 300) { // 5 minutes before expiration
+                        if (!expiryWarned.current) toast("Your session will expire soon. Please save your work.", { icon: "⏳" });
+                        expiryWarned.current = true;
+                    } else {
+                        expiryWarned.current = false;
+                    }
+                }
+            } catch (error) {
+                console.error('Error checking token expiration:', error);
+                // If there's an error decoding the token, it's probably invalid
+                updateToken(null);
+                updateUser(null);
+                navigate("/");
+            }
+        }
+    }, [token, navigate, updateToken, updateUser]);
+
+    // Set up periodic token check
+    useEffect(() => {
+        // Check immediately
+        checkTokenExpiration();
+        
+        // Then check every minute
+        const interval = setInterval(checkTokenExpiration, 60000);
+        
+        return () => clearInterval(interval);
+    }, [checkTokenExpiration]);
 
     // Handle cross-tab storage events
     useEffect(() => {
@@ -102,8 +107,9 @@ export const AppProvider = ({ children }) => {
         const interceptor = axios.interceptors.response.use(
             (response) => response,
             (error) => {
-                if (error.response?.status === 401) {
-                    // Token expired or invalid
+                // A wrong password is also a 401, but only a request that sent a token
+                // can mean that the session has ended.
+                if (error.response?.status === 401 && error.config?.headers?.Authorization) {
                     updateToken(null);
                     updateUser(null);
                     navigate("/");

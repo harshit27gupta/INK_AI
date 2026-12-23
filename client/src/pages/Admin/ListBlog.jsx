@@ -1,31 +1,28 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import BlogTableItem from '../../components/admin/BlogTableItem'
 import { useAppContext } from '../../Context/AppContext'
-import toast from 'react-hot-toast'
-import { useQuery } from '@tanstack/react-query'
+import Pager from '../../components/admin/Pager'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 const ListBlog = () => {
-    const [blogs, setBlogs] = useState([]);
+    const [page, setPage] = useState(1);
     const { value } = useAppContext();
-    const { axios,user } = value;
-    const role = user?.role || 'user';
+    const { axios } = value;
 
-    const fetchBlogs = async (axios) => {
-        const { data } = await axios.get('/api/admin/blogs');
+    const fetchBlogs = async () => {
+        const { data } = await axios.get('/api/admin/blogs', { params: { page } });
         if (!data.success) throw new Error(data.message);
-        return data.blogs;
+        return data;
     };
 
     const {
-        data: blogsData = [],
+        data,
         isLoading: blogsLoading,
-        error: blogsError,
-        refetch: refetchBlogs
+        error: blogsError
     } = useQuery({
-        queryKey: ['adminBlogs'],
-        queryFn: () => fetchBlogs(axios),
-        staleTime: 1000 * 60 * 5,
-        cacheTime: 1000 * 60 * 10
+        queryKey: ['adminBlogs', page],
+        queryFn: fetchBlogs,
+        placeholderData: keepPreviousData
     });
 
     if (blogsLoading) return <div>Loading...</div>;
@@ -46,20 +43,19 @@ const ListBlog = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {blogsData.map((blog, index) => {
+                        {data.blogs.map((blog, index) => {
                             return (
                                 <BlogTableItem
                                     key={blog._id}
                                     blog={blog}
-                                    refetchBlogs={refetchBlogs}
-                                    index={index + 1}
-                                    role={role}
+                                    index={(data.page - 1) * 10 + index + 1}
                                 />
                             );
                         })}
                     </tbody>
                 </table>
             </div>
+            <Pager page={data.page} pages={data.pages} onChange={setPage} />
         </div>
     )
 }

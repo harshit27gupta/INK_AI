@@ -18,5 +18,6 @@ const commentSchema = new mongoose.Schema({
         default:false,
     },
 },{timestamps:true}); 
+commentSchema.index({ blog: 1, createdAt: -1 });
 const Comment = mongoose.model('comment',commentSchema);
 export default Comment;

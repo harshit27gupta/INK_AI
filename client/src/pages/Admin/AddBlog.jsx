@@ -6,6 +6,9 @@ import { useAppContext } from '../../Context/AppContext'
 import toast from 'react-hot-toast'
 import { parse } from 'marked';
 import { useQueryClient } from '@tanstack/react-query';
+import 'quill/dist/quill.snow.css';
+import { cleanHtml } from '../../utils/cleanHtml';
+import { refreshPostLists } from '../../utils/queries';
 
 const AddBlog = () => {
     const { value } = useAppContext();
@@ -48,7 +51,6 @@ const AddBlog = () => {
            const formData=new FormData();
            formData.append("blog",JSON.stringify(blog));
            formData.append("image",image);
-        //    console.log("my form data",formData);
            const url = role === 'admin' ? '/api/blog/add' : '/api/user/addBlog';
            const {data}=await axios.post(url,formData);
             if(data.success){
@@ -58,11 +60,8 @@ const AddBlog = () => {
                 setIsPublished(false);
                 setImage(false);
                 quillRef.current.root.innerHTML='';
-                toast.success(data.message);
-               await  queryClient.refetchQueries({queryKey:['dashboard',role]});
-               await queryClient.refetchQueries({queryKey:['blogs']});
-               await queryClient.refetchQueries({queryKey:['allBlogs']});
-               await queryClient.refetchQueries({queryKey:['yourBlogs']});
+                toast.success(isPublished ? data.message : "Draft saved. You can publish it whenever you are ready.");
+                refreshPostLists(queryClient);
             }
         }catch(error){
             const backendMsg = error.response?.data?.message;
@@ -87,7 +86,7 @@ const AddBlog = () => {
         setLoading(true);
         const {data}=await axios.post("/api/blog/generate",{prompt:title});
         if(data.success){
-            quillRef.current.root.innerHTML=parse(data.content);
+            quillRef.current.root.innerHTML=cleanHtml(parse(data.content));
         }
         else{
             toast.error(data.message);

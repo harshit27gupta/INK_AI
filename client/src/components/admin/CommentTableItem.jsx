@@ -3,7 +3,7 @@ import { assets } from '../../assets/assets'
 import { useAppContext } from '../../Context/AppContext'
 import toast from 'react-hot-toast'
 
-const CommentTableItem = ({comment,fetchComments,index}) =>{
+const CommentTableItem = ({comment,fetchComments}) =>{
 const {blog,createdAt,_id}=comment;
 const BlogDate=new Date(createdAt);
 const { value } = useAppContext();
@@ -18,9 +18,8 @@ const approveComment=async()=>{
     else{
       toast.error(data.message);
     }
-  
   }catch(error){
-    toast.error(error.message);
+    toast.error(error.response?.data?.message || error.message);
   }
 }
 const deleteComment=async()=>{
@@ -35,15 +34,14 @@ const deleteComment=async()=>{
     else{
       toast.error(data.message);
     }
-    await fetchComments();
   }catch(error){
-    toast.error(error.message);
+    toast.error(error.response?.data?.message || error.message);
   }
 }
 return (
     <tr className='border-y border-white/10 hover:bg-white/5 transition-all'>
       <td className='px-4 py-6 text-zinc-100 align-middle'>
-        <b className='font-semibold text-indigo-300'>Blog</b> : <span className='font-medium text-zinc-100'>{blog.title}</span>
+        <b className='font-semibold text-indigo-300'>Blog</b> : <span className='font-medium text-zinc-100'>{blog?.title ?? 'Deleted blog'}</span>
         <br/>
         <b className='font-semibold text-indigo-300'>Name</b> : <span className='font-medium text-zinc-100'>{comment.name}</span>
         <br/>

@@ -2,7 +2,7 @@ import React from 'react'
 import { useNavigate } from 'react-router-dom';
 
 const BlogCard = ({ blog }) => {
-  const { title, description, category, image, _id } = blog;
+  const { title, excerpt, category, image, isPublished, _id } = blog;
   const navigate = useNavigate();
 
   return (
@@ -28,17 +28,15 @@ const BlogCard = ({ blog }) => {
         >
           {category}
         </span>
+        {isPublished === false && (
+          <span className="px-3 py-1 rounded-full text-xs font-bold bg-orange-500/20 text-orange-400">Draft</span>
+        )}
       </div>
       <div className="p-6">
   <h5 className="mb-2 font-bold text-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 bg-clip-text text-transparent">
     {title}
   </h5>
-  <p className="mb-3 text-sm text-zinc-200 min-h-[60px]"
-    dangerouslySetInnerHTML={{
-      __html:
-        description.slice(0, 50) + (description.length > 100 ? '...' : ''),
-    }}
-  ></p>
+  <p className="mb-3 text-sm text-zinc-200 min-h-[60px]">{excerpt}</p>
 </div>
 
     </div>

@@ -1,30 +1,31 @@
-import React, { useEffect, useState } from 'react'
+import React, { useState } from 'react'
 import CommentTableItem from '../../components/admin/CommentTableItem'
 import { useAppContext } from '../../Context/AppContext'
-import toast from 'react-hot-toast'
-import { useQuery } from '@tanstack/react-query'
+import Pager from '../../components/admin/Pager'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 
 const Comments = () => {
     const [filter, setFilter] = useState('Approved');
+    const [page, setPage] = useState(1);
+    const showFilter = (name) => { setFilter(name); setPage(1); };
     const { value } = useAppContext();
     const { axios } = value;
 
-    const fetchComments = async (axios) => {
-        const { data } = await axios.get('/api/admin/comments');
+    const fetchComments = async () => {
+        const { data } = await axios.get('/api/admin/comments', { params: { page, approved: filter === 'Approved' } });
         if (!data.success) throw new Error(data.message);
-        return data.comments;
+        return data;
     };
 
     const {
-        data: comments = [],
+        data,
         isLoading: commentsLoading,
         error: commentsError,
         refetch: refetchComments
     } = useQuery({
-        queryKey: ['adminComments'],
-        queryFn: () => fetchComments(axios),
-        staleTime: 1000 * 60 * 5,
-        cacheTime: 1000 * 60 * 10
+        queryKey: ['adminComments', filter, page],
+        queryFn: fetchComments,
+        placeholderData: keepPreviousData
     });
 
     if (commentsLoading) return <div>Loading...</div>;
@@ -36,13 +37,13 @@ const Comments = () => {
                 <h1 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent drop-shadow-lg">Comments</h1>
                 <div className='flex gap-4'>
                     <button
-                        onClick={() => setFilter('Approved')}
+                        onClick={() => showFilter('Approved')}
                         className={`px-5 py-2 rounded-full font-semibold text-sm transition-all border-2 shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-400 ${filter === 'Approved' ? 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white border-transparent scale-105' : 'bg-white/10 text-zinc-200 border-white/20 hover:bg-indigo-100/10 hover:text-indigo-300'}`}
                     >
                         Approved
                     </button>
                     <button
-                        onClick={() => setFilter('Not Approved')}
+                        onClick={() => showFilter('Not Approved')}
                         className={`px-5 py-2 rounded-full font-semibold text-sm transition-all border-2 shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-400 ${filter === 'Not Approved' ? 'bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white border-transparent scale-105' : 'bg-white/10 text-zinc-200 border-white/20 hover:bg-indigo-100/10 hover:text-indigo-300'}`}
                     >
                         Not Approved
@@ -59,18 +60,13 @@ const Comments = () => {
                         </tr>
                     </thead>
                     <tbody>
-                        {comments.filter((comment) => {
-                            if (filter === 'Approved') {
-                                return comment.isApproved === true;
-                            } else {
-                                return comment.isApproved === false;
-                            }
-                        }).map((comment, index) => {
-                            return <CommentTableItem key={comment._id} comment={comment} fetchComments={refetchComments} index={index + 1} />
-                        })}
+                        {data.comments.map((comment) => (
+                            <CommentTableItem key={comment._id} comment={comment} fetchComments={refetchComments} />
+                        ))}
                     </tbody>
                 </table>
             </div>
+            <Pager page={data.page} pages={data.pages} onChange={setPage} />
         </div>
     )
 }

@@ -19,7 +19,7 @@ const Newsletter = () => {
         toast.error(data.message);
       }
     } catch (err) {
-      toast.error('Something went wrong. Please try again.');
+      toast.error(err.response?.data?.message || 'Something went wrong. Please try again.');
     }
     setSubmitting(false);
   };

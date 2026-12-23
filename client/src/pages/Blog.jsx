@@ -1,18 +1,14 @@
 import React, { useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { blog_data } from '../assets/assets'
-import { useEffect } from 'react'
 import Navbar from '../components/Navbar'
 import moment from 'moment'
-import { comments_data } from '../assets/assets'
 import { assets } from '../assets/assets'
 import Footer from '../components/Footer'
-import Loader from '../components/Loader'
 import { useAppContext } from '../Context/AppContext'
 import toast from 'react-hot-toast'
 import { useQuery } from '@tanstack/react-query'
 import Notfound from '../components/Notfound'
-import { useQueryClient } from '@tanstack/react-query'
+import { cleanHtml } from '../utils/cleanHtml'
 function BlogSkeleton() {
   return (
     <div className="w-full max-w-3xl mx-auto animate-pulse">
@@ -42,36 +38,15 @@ const Blog = () => {
   const {id} = useParams();
   const { value } = useAppContext();
   const { axios,user } = value;
-  console.log("user:",user)
   const role = user?.role || '';
   const canComment = role === 'admin' || role === 'user';
-  const [data, setData] = useState(null);
   const [submitting, setSubmitting] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const queryClient=useQueryClient();
-  const fetchBlogData = async () =>{
-    try{
-      const {data}=await axios.get(`/api/blog/${id}`);
-      if(data.success){
-        setData(data.blog);
-      }
-      else{
-        if (data.message && data.message !== 'Internal Server Error') {
-          toast.error(data.message);
-        }
-      }
-    }catch(error){
-      const backendMsg = error.response?.data?.message;
-      if (error.response && error.response.status === 404) {
-        toast.error('Blog not found.');
-      } else {
-        toast.error(backendMsg || error.message);
-      }
-      setData(null);
-    } finally {
-      setLoading(false);
-    }
-  }
+
+  const { data, isLoading: loading, error: blogError } = useQuery({
+    queryKey: ['blog', id, user?._id],
+    queryFn: async () => (await axios.get(`/api/blog/${id}`)).data.blog,
+    retry: (count, error) => error.response?.status !== 404 && count < 2,
+  });
 
   const fetchComments = async (axios, id) => {
     const { data } = await axios.post(`/api/blog/comments`, { blog_id: id });
@@ -88,48 +63,28 @@ const Blog = () => {
     queryKey: ['comments', id],
     queryFn: () => fetchComments(axios, id),
     staleTime: 1000 * 60 * 5, // 5 minutes
-    cacheTime: 1000 * 60 * 10, // 10 minutes
     enabled: !!id
   });
 
-  useEffect(() => {
-    setLoading(true);
-    fetchBlogData();
-  }, [id]);
-
-  const addComment=async(e)=>{
+  const addComment = async (e) => {
     e.preventDefault();
-    try{
-      setSubmitting(true);
-      const comment=e.target.comment.value.trim();
-      if (!comment) {
-        setSubmitting(false);
-        return;
-      }
-      const name = role === "admin" ? "Admin" : user?.name || "Anonymous";
-      const {data}=await axios.post(`/api/blog/add-comment`,{blog:id,name,content:comment});
-      setTimeout(async () => {
-        setSubmitting(false);
-        if(data.success){
-          toast.success(data.message);
-          e.target.reset();
-          await refetchComments();
-          queryClient.refetchQueries({queryKey:['comments',id]});
-          queryClient.refetchQueries({queryKey:['dashboard',role]});
-          
-        }
-        else{
-          toast.error(data.message);
-          e.target.reset();
-        }
-      }, 1200);
-    }catch(error){
+    const form = e.target;
+    const content = form.comment.value.trim();
+    if (!content) return;
+    setSubmitting(true);
+    try {
+      const { data } = await axios.post(`/api/blog/add-comment`, { blog: id, content });
+      toast.success(data.message);
+      form.reset();
+      await refetchComments();
+    } catch (error) {
+      toast.error(error.response?.data?.message || error.message);
+    } finally {
       setSubmitting(false);
-      const backendMsg = error.response?.data?.message;
-      toast.error(backendMsg || error.message);
-      e.target.reset();
     }
-  } 
+  };
+
+  const pageUrl = encodeURIComponent(window.location.href);
 
   if (loading || commentsLoading) return (
     <div className="min-h-screen flex flex-col items-center py-10 px-2">
@@ -145,9 +100,10 @@ const Blog = () => {
       </div>
     </div>
   );
+  if (blogError && blogError.response?.status !== 404) return <div className="text-red-400 text-center py-20">Could not load this blog. Please try again.</div>;
   if (!data) return <Notfound/>;
 
-  return data?
+  return (
     <div>
       <Navbar/>
       <div className="min-h-screen flex flex-col items-center py-10 px-2">
@@ -174,7 +130,7 @@ const Blog = () => {
           <div className="border-t border-zinc-700 mb-8"></div>
           {/* Content */}
           <div className="prose prose-invert prose-lg max-w-none text-zinc-100 rich-text mx-auto">
-            <div dangerouslySetInnerHTML={{__html:data.description}}></div>
+            <div dangerouslySetInnerHTML={{__html:cleanHtml(data.description)}}></div>
           </div>
           {/* Comments */}
           <div className="mt-12">
@@ -203,7 +159,7 @@ const Blog = () => {
             {/* Add Comment Form */}
             <form className="w-full max-w-xl mx-auto bg-white/10 dark:bg-zinc-900/60 backdrop-blur-md rounded-2xl p-6 flex flex-col gap-4 shadow-lg" onSubmit={addComment}>
               <label className="font-semibold text-zinc-200 mb-1">Add your Thoughts</label>
-              <textarea name="comment" placeholder="Comment" rows={4} required disabled={!canComment} className="rounded-md px-4 py-2 bg-zinc-900/60 text-zinc-100 placeholder-zinc-400 border border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none disabled:opacity-60 disabled:cursor-not-allowed" />
+              <textarea name="comment" placeholder="Comment" rows={4} maxLength={1000} required disabled={!canComment} className="rounded-md px-4 py-2 bg-zinc-900/60 text-zinc-100 placeholder-zinc-400 border border-zinc-700 focus:outline-none focus:ring-2 focus:ring-indigo-400 resize-none disabled:opacity-60 disabled:cursor-not-allowed" />
               <button type="submit"  disabled={submitting || !canComment} className={`mt-2 px-6 py-2 rounded-md font-semibold shadow-md transition-all flex items-center justify-center ${!canComment ? 'bg-red-500 text-white cursor-not-allowed opacity-80' : 'bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 text-white hover:from-pink-400 hover:to-indigo-400'}`}>
                 {submitting ? (
                   <svg className="animate-spin h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle><path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"></path></svg>
@@ -217,14 +173,11 @@ const Blog = () => {
             <div className="w-full max-w-xl mx-auto mt-10 flex flex-col items-center gap-3">
               <span className="text-zinc-300 font-medium">Share this article on social media</span>
               <div className="flex gap-4 mt-2">
-                <a href="#" title="Share on Facebook" className="w-14 h-14 flex items-center justify-center rounded-full bg-white/10 hover:bg-gradient-to-r hover:from-indigo-400 hover:to-pink-400 hover:scale-110 transition-all">
+                <a href={`https://www.facebook.com/sharer/sharer.php?u=${pageUrl}`} target="_blank" rel="noopener noreferrer" title="Share on Facebook" className="w-14 h-14 flex items-center justify-center rounded-full bg-white/10 hover:bg-gradient-to-r hover:from-indigo-400 hover:to-pink-400 hover:scale-110 transition-all">
                   <img src={assets.facebook_icon} alt="Facebook" width={32} height={32} className="w-8 h-8" />
                 </a>
-                <a href="#" title="Share on Twitter" className="w-14 h-14 flex items-center justify-center rounded-full bg-white/10 hover:bg-gradient-to-r hover:from-indigo-400 hover:to-pink-400 hover:scale-110 transition-all">
+                <a href={`https://twitter.com/intent/tweet?url=${pageUrl}&text=${encodeURIComponent(data.title)}`} target="_blank" rel="noopener noreferrer" title="Share on Twitter" className="w-14 h-14 flex items-center justify-center rounded-full bg-white/10 hover:bg-gradient-to-r hover:from-indigo-400 hover:to-pink-400 hover:scale-110 transition-all">
                   <img src={assets.twitter_icon} alt="Twitter" width={32} height={32} className="w-8 h-8" />
-                </a>
-                <a href="#" title="Share on Google+" className="w-14 h-14 flex items-center justify-center rounded-full bg-white/10 hover:bg-gradient-to-r hover:from-indigo-400 hover:to-pink-400 hover:scale-110 transition-all">
-                  <img src={assets.googleplus_icon} alt="Google" width={32} height={32} className="w-8 h-8" />
                 </a>
               </div>
             </div>
@@ -233,7 +186,7 @@ const Blog = () => {
       </div>
       <Footer/>
     </div>
-  : null;
+  );
 }
 
 export default Blog
