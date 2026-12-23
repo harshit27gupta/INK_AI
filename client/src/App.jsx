@@ -1,5 +1,5 @@
-import React, { lazy, Suspense } from 'react'
-import { Routes, Route } from 'react-router-dom'
+import React, { lazy, Suspense, useEffect } from 'react'
+import { Routes, Route, useLocation, useNavigationType } from 'react-router-dom'
 import { Toaster } from 'react-hot-toast'
 import Home from './pages/Home'
 import Newsletter from './components/Newsletter'
@@ -25,6 +25,14 @@ const About = lazy(() => import('./pages/About'))
 const App = () => {
   const { value } = useAppContext();
   const { token, user } = value;
+  const { pathname } = useLocation();
+  const navigationType = useNavigationType();
+
+  // Start a newly opened page at the top. Going back keeps the old position.
+  useEffect(() => {
+    if (navigationType !== 'POP') window.scrollTo(0, 0);
+  }, [pathname, navigationType]);
+
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
       <Toaster/>
