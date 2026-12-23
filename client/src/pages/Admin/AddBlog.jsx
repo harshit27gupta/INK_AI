@@ -20,8 +20,7 @@ const AddBlog = () => {
     const [title, setTitle] = useState('');
     const [subTitle, setSubTitle] = useState('');
     const [category, setCategory] = useState('Startup');
-    const [isPublished, setIsPublished] = useState(false);
-   const [adding,setIsAdding]=useState(false);
+   const [saving,setSaving]=useState(null); // 'draft' or 'publish' while a post is being saved
    const [loading,setLoading]=useState(false);
    const queryClient=useQueryClient();
     const categories = ["Startup", "Technology", "Lifestyle", "Finance"];
@@ -38,9 +37,12 @@ const AddBlog = () => {
     
 
     const onSubmitHandler = async (e) => {
-        try{
         e.preventDefault();
-        setIsAdding(true);
+        if (!image) return toast.error("Please add a thumbnail image");
+        // Enter in a text box counts as the first button, which is "Save as draft".
+        const isPublished = e.nativeEvent.submitter?.value === 'publish';
+        try{
+        setSaving(isPublished ? 'publish' : 'draft');
            const blog={
             title,
             subTitle,
@@ -57,23 +59,23 @@ const AddBlog = () => {
                 setTitle('');
                 setSubTitle('');
                 setCategory('Startup');
-                setIsPublished(false);
                 setImage(false);
                 quillRef.current.root.innerHTML='';
-                toast.success(isPublished ? data.message : "Draft saved. You can publish it whenever you are ready.");
+                toast.success(isPublished ? "Your post is live." : "Draft saved. You can publish it whenever you are ready.");
                 refreshPostLists(queryClient);
             }
         }catch(error){
             const backendMsg = error.response?.data?.message;
             toast.error(backendMsg || error.message);
         }finally{
-            setIsAdding(false);
+            setSaving(null);
         }
     }
 
     const handleImageChange = (e) => {
         const file = e.target.files[0];
-        setImage(file);
+        if (file) setImage(file);
+        e.target.value = ''; // so that the same picture can be chosen again
     }
 
     const generateDescription = async () => {
@@ -82,6 +84,7 @@ const AddBlog = () => {
             toast.error("Title is required");
             return;
         }
+        if (quillRef.current.getText().trim() && !window.confirm("Replace the text you have now with a new AI post?")) return;
       try{
         setLoading(true);
         const {data}=await axios.post("/api/blog/generate",{prompt:title});
@@ -99,13 +102,13 @@ const AddBlog = () => {
     }
 }
     return (
-        <div className="ml-64 min-h-screen p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 flex items-center justify-center">
-            <form onSubmit={onSubmitHandler} className="w-full max-w-2xl bg-white/10 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 p-8 flex flex-col gap-6">
+        <div className="md:ml-64 min-h-screen px-4 pt-4 pb-28 md:p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900 flex items-center justify-center">
+            <form onSubmit={onSubmitHandler} className="w-full max-w-2xl bg-white/10 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 p-4 sm:p-8 flex flex-col gap-6">
                 <h1 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-2 text-center">Add New Blog</h1>
                 <div className="flex flex-col items-center gap-2">
                     <label htmlFor="image" className="cursor-pointer flex flex-col items-center justify-center w-40 h-40 bg-white/20 border-2 border-dashed border-white/30 rounded-xl hover:bg-white/30 transition-all aspect-square">
                         <img src={!image ? assets.upload_area : URL.createObjectURL(image)} alt="Upload" width={96} height={96} className="w-24 h-24 object-contain" />
-                        <input type="file" id='image' hidden required onChange={handleImageChange} />
+                        <input type="file" id='image' accept="image/jpeg,image/png,image/webp,image/gif,image/avif" className="sr-only" onChange={handleImageChange} />
                         <span className="text-xs text-zinc-200 mt-2">Upload Thumbnail</span>
                     </label>
                 </div>
@@ -118,24 +121,25 @@ const AddBlog = () => {
                     <input type="text" placeholder='Enter Sub Title' value={subTitle} onChange={(e) => setSubTitle(e.target.value)} required className="rounded-lg px-4 py-3 bg-white/20 text-zinc-100 placeholder-zinc-400 border border-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition-all" />
                 </div>
                 <div className="flex flex-col gap-1">
-                    <label className="font-semibold text-zinc-200 mb-1">Blog Description</label>
-                    <div className="relative bg-white/10 rounded-xl border border-white/20 p-4 min-h-[320px]">
+                    <div className="flex flex-wrap items-center justify-between gap-2 mb-1">
+                        <label className="font-semibold text-zinc-200">Blog Description</label>
+                        <button
+                            type="button"
+                            disabled={loading}
+                            onClick={generateDescription}
+                            className="cursor-pointer px-4 py-1.5 text-xs rounded-full font-medium bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white shadow-md hover:from-pink-500 hover:to-indigo-500 transition-all focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:opacity-60 disabled:cursor-wait"
+                        >
+                            {loading ? "Writing..." : "Generate with AI"}
+                        </button>
+                    </div>
+                    <div className="editor relative bg-white/10 rounded-xl border border-white/20 p-2 sm:p-4 min-h-[320px]">
                         <div ref={editorRef} className="min-h-[240px] bg-transparent" />
                         {loading && (
-                            <div className="absolute inset-0 flex items-center justify-center bg-white/40 rounded-xl z-10">
+                            <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4 bg-indigo-950/80 rounded-xl z-10 text-center text-zinc-100 px-4">
                                 <span className="inline-block w-10 h-10 border-4 border-t-transparent border-indigo-400 border-r-purple-400 border-b-pink-400 border-l-indigo-400 rounded-full animate-spin"></span>
-                                <span className="sr-only">Loading...</span>
+                                <span>Writing your post. This can take up to a minute.</span>
                             </div>
                         )}
-                        <button
-    type='button'
-    disabled={loading}
-    onClick={generateDescription}
-    className="absolute bottom-8 right-7 cursor-pointer px-3 py-1 text-xs rounded-full font-medium bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white shadow-md hover:from-pink-500 hover:to-indigo-500 hover:scale-105 transition-all focus:outline-none focus:ring-2 focus:ring-indigo-400"
->
-    Generate with AI
-</button>
-
                     </div>
                 </div>
                 <div className="flex flex-col gap-6 mt-6">
@@ -163,24 +167,25 @@ const AddBlog = () => {
       </div>
     </div>
   </div>
-                    <div className="flex items-center gap-3 bg-white/10 backdrop-blur-md rounded-xl border border-white/20 p-3">
-                        <input
-                            type="checkbox"
-                            id="publish"
-                            checked={isPublished}
-                            className="accent-pink-500 w-5 h-5 focus:ring-2 focus:ring-indigo-400 transition-all"
-                            onChange={e => setIsPublished(e.target.checked)}
-                        />
-                        <label htmlFor="publish" className="text-zinc-200 font-medium select-none cursor-pointer">Publish immediately</label>
-                    </div>
                 </div>
-                <button
-                    disabled={adding}
-                    type="submit"
-                    className="w-full mt-8 py-3 font-bold rounded-lg bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white shadow-lg hover:from-pink-500 hover:to-indigo-500 hover:scale-105 transition-all text-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
-                >
-                    {adding ? "Adding..." : "Add Blog"}
-                </button>
+                <div className="flex flex-col sm:flex-row gap-4 mt-4">
+                    <button
+                        disabled={saving || loading}
+                        type="submit"
+                        value="draft"
+                        className="flex-1 py-3 font-bold rounded-lg bg-white/10 border border-white/30 text-zinc-100 hover:bg-white/20 transition-all text-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:opacity-60"
+                    >
+                        {saving === 'draft' ? "Saving..." : "Save as draft"}
+                    </button>
+                    <button
+                        disabled={saving || loading}
+                        type="submit"
+                        value="publish"
+                        className="flex-1 py-3 font-bold rounded-lg bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white shadow-lg hover:from-pink-500 hover:to-indigo-500 transition-all text-lg focus:outline-none focus:ring-2 focus:ring-indigo-400 disabled:opacity-60"
+                    >
+                        {saving === 'publish' ? "Publishing..." : "Publish"}
+                    </button>
+                </div>
             </form>
         </div>
     )
