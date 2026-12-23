@@ -10,8 +10,8 @@ import { notFound, errorHandler } from "./Middleware/errors.js";
 
 const app = express();
 
-// Render and Vercel sit in front of the app, so the visitor's real IP is in the
-// X-Forwarded-For header. The rate limiters need it.
+// Proxies in front of the app put the visitor's IP in X-Forwarded-For. On Render the
+// rate limiters use Cloudflare's header instead, see Middleware/rateLimits.js.
 app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS ?? 1));
 app.use(cors());
 app.use(express.json());
