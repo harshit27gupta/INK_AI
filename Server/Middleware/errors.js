@@ -8,6 +8,11 @@ export class HttpError extends Error {
   }
 }
 
+const UPLOAD_ERRORS = {
+  LIMIT_FILE_SIZE: "The thumbnail must be smaller than 5 MB",
+  LIMIT_FIELD_VALUE: "This post is too large. Pictures pasted into the text must be under about 700 KB in total.",
+};
+
 export const notFound = (req, res) => {
   res.status(404).json({ success: false, message: "Not found" });
 };
@@ -17,13 +22,14 @@ export const notFound = (req, res) => {
 export const errorHandler = (err, req, res, next) => {
   if (res.headersSent) return next(err);
   if (err instanceof multer.MulterError) {
-    const message = err.code === "LIMIT_FILE_SIZE" ? "The image must be smaller than 5 MB" : "The upload was not valid";
-    return res.status(400).json({ success: false, message });
+    return res.status(400).json({ success: false, message: UPLOAD_ERRORS[err.code] ?? "The upload was not valid" });
   }
-  const status = err.status ?? 500;
-  if (status >= 500) {
-    console.error(`${req.method} ${req.path} failed:`, err);
-    return res.status(status).json({ success: false, message: "Something went wrong. Please try again." });
+  // Only our own errors and Express's request errors (err.expose) are meant for users.
+  // Gemini and ImageKit errors also have a status, but a 401 from them must not
+  // reach the site: it would log the user out.
+  if (err instanceof HttpError || (err.expose && err.status < 500)) {
+    return res.status(err.status).json({ success: false, message: err.message });
   }
-  res.status(status).json({ success: false, message: err.message });
+  console.error(`${req.method} ${req.path} failed:`, err);
+  res.status(500).json({ success: false, message: "Something went wrong. Please try again." });
 };
