@@ -16,14 +16,15 @@ const BlogTableItem = ({ blog, index }) => {
           {blog.isPublished ? 'Published' : 'Unpublished'}
         </span>
       </td>
-      <td className='px-4 py-4 flex text-xs gap-3'>
+      <td className='px-4 py-4'>
+        <div className='flex items-center text-xs gap-3'>
         <button onClick={togglePublish} className='px-3 py-1 rounded-full font-semibold bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white shadow hover:scale-105 transition-all'>
           {blog.isPublished ? 'Unpublish' : 'Publish'}
         </button>
+            <button onClick={deleteBlog} aria-label={`Delete ${title}`} className='p-1 cursor-pointer transition-transform hover:scale-110'>
             <svg
-              onClick={deleteBlog}
               xmlns="http://www.w3.org/2000/svg"
-              className="w-5 h-5 cursor-pointer mt-2 transition-transform hover:scale-110"
+              className="w-5 h-5"
               viewBox="0 0 24 24"
               fill="none"
               stroke="url(#bin-gradient)"
@@ -44,6 +45,8 @@ const BlogTableItem = ({ blog, index }) => {
               <line x1="10" y1="11" x2="10" y2="17" stroke="url(#bin-gradient)" />
               <line x1="14" y1="11" x2="14" y2="17" stroke="url(#bin-gradient)" />
             </svg>
+            </button>
+        </div>
       </td>
     </tr>  
   )

@@ -7,29 +7,25 @@ const Login = () => {
     const [password,setPassword]=useState('');
     const [showPassword, setShowPassword] = useState(false);
     const { value } = useAppContext();
-    const { axios,setToken,setUser} = value;
+    const { axios,navigate,setToken,setUser} = value;
     const [loading, setLoading] = useState(false);
     const handleSubmit=async(e)=>{
         e.preventDefault();
+        setLoading(true);
         try{
             const {data}=await axios.post("/api/admin/login",{email,password});
          if(data.success){
-          setLoading(true);
-          setTimeout(() => {
-            setToken(data.token);
-            setUser({ _id: 'admin', role: 'admin' });
-            localStorage.setItem("token",data.token);
-            localStorage.setItem('user', JSON.stringify({ _id: 'admin', role: 'admin' }));
-            axios.defaults.headers.common["Authorization"]=data.token;
-            setLoading(false);
-            // toast.success("Admin Login Successfully");
-          }, 2000);
+          setToken(data.token);
+          setUser({ _id: 'admin', role: 'admin' });
+          navigate('/admin');
          }
          else{
           toast.error(data.message);
          }
         }catch(error){
             toast.error(error.response?.data?.message || error.message);
+        }finally{
+            setLoading(false);
         }
     }
   return (
@@ -71,7 +67,7 @@ const Login = () => {
                   className="rounded-lg px-4 py-3 bg-white/20 text-zinc-100 placeholder-zinc-400 border border-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition-all w-full pr-10"
                 />
                 <span
-                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-black hover:text-indigo-400"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-zinc-300 hover:text-indigo-300"
                   onClick={() => setShowPassword((prev) => !prev)}
                   tabIndex={0}
                   role="button"
