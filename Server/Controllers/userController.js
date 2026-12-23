@@ -17,7 +17,14 @@ export const register = async (req, res) => {
   // Comments show this name, so it must not look like the site's admin.
   if (name.toLowerCase() === 'admin') throw new HttpError(400, 'Please choose a different name');
   if (await User.exists({ email })) throw new HttpError(409, 'Email already registered');
-  const user = await User.create({ name, email, password: await bcrypt.hash(password, 10) });
+  let user;
+  try {
+    user = await User.create({ name, email, password: await bcrypt.hash(password, 10) });
+  } catch (error) {
+    // A double click sends the form twice, and both can pass the check above.
+    if (error.code === 11000) throw new HttpError(409, 'Email already registered');
+    throw error;
+  }
   res.status(201).json({ success: true, message: 'User registered successfully', ...session(user) });
 };
 
