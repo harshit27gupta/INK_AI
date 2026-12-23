@@ -44,7 +44,7 @@ Install dependencies:
 with npm install
 
 Copy Server/.env.example to Server/.env and client/.env.example to client/.env, and fill in the values.
-The server needs Node.js 22.12 or newer.
+The server needs Node.js 22.12 or newer (22 or 24).
 
 Run the development server (npm run server in Server, npm run dev in client):
 
