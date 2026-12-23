@@ -28,12 +28,14 @@ let logs = '';
 let ipCounter = 1;
 let alice;
 let mallory;
+let failureUser;
 let admin;
 
 // Every call uses its own client IP unless a test asks for a fixed one, so rate
 // limits only apply where a test is about rate limits.
-const call = async (method, url, { body, token, ip, form } = {}) => {
+const call = async (method, url, { body, token, ip, cfIp, form } = {}) => {
   const headers = { 'x-forwarded-for': ip ?? `10.0.${ipCounter >> 8}.${ipCounter++ & 255}` };
+  if (cfIp) headers['cf-connecting-ip'] = cfIp;
   if (token) headers.authorization = token;
   if (body) headers['content-type'] = 'application/json';
   const res = await fetch(`${API}${url}`, { method, headers, body: form ?? (body && JSON.stringify(body)) });
@@ -64,7 +66,7 @@ const blogForm = (overrides = {}, file = { type: 'image/png', name: 'a.png', siz
 before(async () => {
   let uri = process.env.TEST_MONGO_URI;
   if (!uri) {
-    const { MongoMemoryServer } = await import('mongodb-memory-server');
+    const { MongoMemoryServer } = await import('mongodb-memory-server-core');
     memoryDb = await MongoMemoryServer.create();
     uri = memoryDb.getUri('inkai_test');
   }
@@ -72,7 +74,7 @@ before(async () => {
   server = spawn(process.execPath, ['--import', new URL('./stubs.js', import.meta.url).href, 'server.js'], {
     cwd: serverDir,
     env: {
-      ...process.env, PORT: String(PORT), MONGO_URI: uri, JWT_SECRET: 'test-secret', TMPDIR: uploadsDir,
+      ...process.env, PORT: String(PORT), RENDER: 'true', MONGO_URI: uri, JWT_SECRET: 'test-secret', TMPDIR: uploadsDir,
       ADMIN_EMAIL: ADMIN.email, ADMIN_PASSWORD: ADMIN.password, ADMIN_ID: '665000000000000000000001', GEMINI_API_KEY: 'test',
       IMAGEKIT_PUBLIC_KEY: 'x', IMAGEKIT_PRIVATE_KEY: 'x', IMAGEKIT_URL_ENDPOINT: 'https://ik.test/x',
       EMAIL_USER: 'x', EMAIL_PASS: 'x', FRONTEND_URL: 'http://localhost:5173/', TEST_MAIL_FILE: mailFile,
@@ -87,6 +89,7 @@ before(async () => {
   }
   alice = await register('Alice');
   mallory = await register('Mallory');
+  failureUser = await register('Frank');
   admin = (await call('POST', '/admin/login', { body: ADMIN })).data;
   assert.ok(admin.token, `admin login failed. Server said: ${logs}`);
 });
@@ -290,6 +293,52 @@ test('AI writing is limited per user', async () => {
   assert.equal(codes[0], 200);
   assert.equal(codes.at(-1), 429);
   assert.equal((await call('POST', '/blog/generate', { token: alice.token, body: { prompt: 'cats' } })).status, 200);
+});
+
+test('sign-ups are limited per visitor, also behind Render\'s proxies', async () => {
+  const signUp = async (i, cfIp) => (await call('POST', '/user/register', {
+    cfIp, body: { name: 'Bot', email: `bot${i}@test.local`, password: PASSWORD },
+  })).status;
+  const codes = [];
+  for (let i = 0; i < 12; i++) codes.push(await signUp(i, '8.8.8.8')); // the proxy address changes on every call
+  assert.equal(codes[0], 201);
+  assert.equal(codes.at(-1), 429);
+  assert.equal(await signUp('other', '8.8.4.4'), 201, 'one visitor blocked another');
+});
+
+test('when the AI provider fails, the user gets a clear message and stays logged in', async () => {
+  for (const failure of ['PROVIDER_401', 'PROVIDER_404', 'PROVIDER_EMPTY']) {
+    const { status, data } = await call('POST', '/blog/generate', { token: failureUser.token, body: { prompt: failure } });
+    assert.equal(status, 503, failure); // the site treats a 401 as "session expired"
+    assert.equal(data.message, 'AI writing is not available right now. Please try again later.');
+  }
+});
+
+test('when the image service fails, the user stays logged in and no post is saved', async () => {
+  const { status, data } = await call('POST', '/user/addBlog', { token: alice.token, form: blogForm({}, { type: 'image/png', name: 'FAIL_401.png', size: 10 }) });
+  assert.equal(status, 503);
+  assert.match(data.message, /image could not be uploaded/i);
+  assert.equal(await Blog.countDocuments(), 0);
+});
+
+test('the same sign-up sent twice at once creates one account and no server error', async () => {
+  const body = { name: 'Twin', email: 'twin@test.local', password: PASSWORD };
+  const codes = (await Promise.all([1, 2, 3].map(() => call('POST', '/user/register', { body })))).map((r) => r.status).sort();
+  assert.deepEqual(codes, [201, 409, 409]);
+});
+
+test('blank and oversized posts are refused with a clear message', async () => {
+  const add = (description) => call('POST', '/user/addBlog', { token: alice.token, form: blogForm({ description }) });
+  for (const blank of ['<p><br></p>', '<p>&nbsp; </p>', '<script>1</script>']) {
+    const { status, data } = await add(blank);
+    assert.equal(status, 400, blank);
+    assert.equal(data.message, 'Please write something in your post');
+  }
+  const huge = await add(`<img src="data:image/png;base64,${'A'.repeat(1_200_000)}">`);
+  assert.equal(huge.status, 400);
+  assert.match(huge.data.message, /too large/);
+  assert.equal(await Blog.countDocuments(), 0);
+  assert.equal((await add('<p><img src="https://a.test/a.png"></p>')).status, 201, 'a post with only a picture is fine');
 });
 
 test('passwords and tokens never reach the logs', () => {
