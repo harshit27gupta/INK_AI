@@ -4,11 +4,11 @@ import { generateContent } from '../Controllers/blogController.js';
 import auth from '../Middleware/auth.js';
 import { requireRole } from '../Middleware/role.js';
 import upload from '../Middleware/multer.js';
-import { aiWriteLimit, loginLimit } from '../Middleware/rateLimits.js';
+import { aiWriteLimit, loginLimit, registerLimit } from '../Middleware/rateLimits.js';
 
 const router = express.Router();
 
-router.post('/register', register);
+router.post('/register', registerLimit, register);
 router.post('/login', loginLimit, login);
 
 // Everything below this line needs a logged-in user.
