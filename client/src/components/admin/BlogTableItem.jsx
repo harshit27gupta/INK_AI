@@ -1,47 +1,11 @@
 import React from 'react'
-import { useAppContext } from '../../Context/AppContext'
-import toast from 'react-hot-toast'
-import { assets } from '../../assets/assets'  
-import { useQueryClient } from '@tanstack/react-query'
-const BlogTableItem = ({blog,index,fetchBlogs,role}) =>{
-const {title,createdAt}=blog;
-const BlogDate=new Date(createdAt);
-const { value } = useAppContext();
-const { axios } = value;
-const queryClient=useQueryClient();
-const deleteBlog=async()=>{
+import { useBlogActions } from '../../utils/useBlogActions'
 
-  const confirm=window.confirm("Are you sure you want to delete this blog?");
-  if(!confirm) return;
-  try{
-    const {data}=await axios.post(`/api/blog/delete`,{blog_id:blog._id});
-    if(data.success){
-      toast.success(data.message);
-      await fetchBlogs();
-      queryClient.refetchQueries({queryKey:['allBlogs']});
-    }
-    else{
-      toast.error(data.message);
-    }
-  }catch(error){
-    toast.error(error.message);
-  }
-}
-const togglePublish=async()=>{
-  try{
-    const {data}=await axios.post(`/api/blog/toggle-publish`,{blog_id:blog._id});
-    if(data.success){
-      toast.success(data.message);
-      await fetchBlogs();
-      queryClient.refetchQueries({queryKey:['allBlogs']});
-    }
-    else{
-      toast.error(data.message);
-    }
-  }catch(error){
-    toast.error(error.message);
-  }
-}
+const BlogTableItem = ({ blog, index }) => {
+  const { title, createdAt } = blog;
+  const BlogDate = new Date(createdAt);
+  const { togglePublish, deleteBlog } = useBlogActions(blog);
+
   return (
     <tr className='border-y border-white/10 hover:bg-white/5 transition-all'>
       <th className='px-4 py-4 font-semibold text-zinc-100'>{index}</th>
@@ -52,7 +16,6 @@ const togglePublish=async()=>{
           {blog.isPublished ? 'Published' : 'Unpublished'}
         </span>
       </td>
-      {role === 'admin' && (
       <td className='px-4 py-4 flex text-xs gap-3'>
         <button onClick={togglePublish} className='px-3 py-1 rounded-full font-semibold bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500 text-white shadow hover:scale-105 transition-all'>
           {blog.isPublished ? 'Unpublish' : 'Publish'}
@@ -82,7 +45,6 @@ const togglePublish=async()=>{
               <line x1="14" y1="11" x2="14" y2="17" stroke="url(#bin-gradient)" />
             </svg>
       </td>
-      )}
     </tr>  
   )
 }

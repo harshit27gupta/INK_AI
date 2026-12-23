@@ -1,8 +1,7 @@
-import React, { useEffect, useState } from 'react'
+import React from 'react'
 import { assets } from '../../assets/assets'
 import BlogTableItem from '../../components/admin/BlogTableItem'
 import { useAppContext } from '../../Context/AppContext'
-import toast from 'react-hot-toast'
 import { useQuery } from '@tanstack/react-query'
 
 const Dashboard = () => {
@@ -19,10 +18,9 @@ const Dashboard = () => {
     const {
         data: dashboardData = { blogs: 0, comments: 0, drafts: 0, recentBlogs: [], users: 0 },
         isLoading: dashboardLoading,
-        error: dashboardError,
-        refetch: refetchDashboard
+        error: dashboardError
     } = useQuery({
-        queryKey: ['dashboard', role],
+        queryKey: ['dashboard', role, user?._id],
         queryFn: () => fetchDashboardData(axios, role),
         staleTime: 1000 * 60 * 5,
         cacheTime: 1000 * 60 * 10,
@@ -43,8 +41,6 @@ const Dashboard = () => {
                         <p className='text-zinc-300 font-light'>Blogs</p>
                     </div>
                 </div>
-                {role === 'admin' && (
-                  <>
                     <div className='flex items-center gap-4 bg-white/10 backdrop-blur-md p-6 min-w-[200px] rounded-2xl shadow-lg cursor-pointer hover:scale-105 transition-all border border-white/20'>
                         <img src={assets.dashboard_icon_2} alt="" className="w-12 h-12" />
                         <div>
@@ -59,8 +55,6 @@ const Dashboard = () => {
                             <p className='text-zinc-300 font-light'>Drafts</p>
                         </div>
                     </div>
-                  </>
-                )}
             </div>
             <div className="mb-8">
                 <div className="flex items-center gap-3 mb-4">
@@ -77,9 +71,7 @@ const Dashboard = () => {
                                
                                   <th scope='col' className='px-4 py-4 max-sm:hidden'>Status</th>
                               
-                                {role === 'admin' && (
-                                  <th scope='col' className='px-4 py-4'>Actions</th>
-                                )}
+                                <th scope='col' className='px-4 py-4'>Actions</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -88,9 +80,7 @@ const Dashboard = () => {
                                     <BlogTableItem
                                         key={blog._id}
                                         blog={blog}
-                                        fetchBlogs={refetchDashboard}
                                         index={index + 1}
-                                        role={role}
                                     />
                                 );
                             })}

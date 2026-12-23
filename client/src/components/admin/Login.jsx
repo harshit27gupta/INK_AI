@@ -12,9 +12,7 @@ const Login = () => {
     const handleSubmit=async(e)=>{
         e.preventDefault();
         try{
-            console.log('Admin Login Attempt:', email, password);
             const {data}=await axios.post("/api/admin/login",{email,password});
-            console.log('API Response:', data);
          if(data.success){
           setLoading(true);
           setTimeout(() => {
@@ -31,8 +29,7 @@ const Login = () => {
           toast.error(data.message);
          }
         }catch(error){
-            console.log('API Error:', error);
-            toast.error(error.message);
+            toast.error(error.response?.data?.message || error.message);
         }
     }
   return (

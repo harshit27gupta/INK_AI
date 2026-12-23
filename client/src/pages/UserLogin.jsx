@@ -6,7 +6,7 @@ import toast from 'react-hot-toast';
 const UserLogin = () => {
   const navigate = useNavigate();
   const { value } = useAppContext();
-  const { axios, setToken, setUser, user, loading } = value;
+  const { axios, setToken, setUser, loading } = value;
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [loading1, setLoading1] = useState(false);

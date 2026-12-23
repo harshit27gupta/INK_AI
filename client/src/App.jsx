@@ -1,24 +1,26 @@
-import React from 'react'
+import React, { lazy, Suspense } from 'react'
 import { Routes, Route } from 'react-router-dom'
+import { Toaster } from 'react-hot-toast'
 import Home from './pages/Home'
-import Blog from './pages/Blog'
-import AdminLayout from './pages/Admin/Layout'
-import Dashboard from './pages/Admin/Dashboard'
-import ListBlog from './pages/Admin/ListBlog'
-import AddBlog from './pages/Admin/AddBlog'
-import Comments from './pages/Admin/Comments'
-import Notfound from './components/Notfound'
-import AdminLogin from './components/admin/Login'
-import UserLogin from './pages/UserLogin'
-import Register from './pages/Register'
-import RoleChoice from './pages/RoleChoice'
-import 'quill/dist/quill.snow.css'
-import {Toaster} from 'react-hot-toast'
-import { useAppContext } from './Context/AppContext'
-import YourBlogs from './pages/User/YourBlogs'
 import Newsletter from './components/Newsletter'
-import NewsletterConfirm from './components/NewsletterConfirm'
-import About from './pages/About'
+import { useAppContext } from './Context/AppContext'
+
+// Only the home page is in the first download. Everything else, including the
+// editor, loads when it is opened.
+const Blog = lazy(() => import('./pages/Blog'))
+const AdminLayout = lazy(() => import('./pages/Admin/Layout'))
+const Dashboard = lazy(() => import('./pages/Admin/Dashboard'))
+const ListBlog = lazy(() => import('./pages/Admin/ListBlog'))
+const AddBlog = lazy(() => import('./pages/Admin/AddBlog'))
+const Comments = lazy(() => import('./pages/Admin/Comments'))
+const Notfound = lazy(() => import('./components/Notfound'))
+const AdminLogin = lazy(() => import('./components/admin/Login'))
+const UserLogin = lazy(() => import('./pages/UserLogin'))
+const Register = lazy(() => import('./pages/Register'))
+const RoleChoice = lazy(() => import('./pages/RoleChoice'))
+const YourBlogs = lazy(() => import('./pages/User/YourBlogs'))
+const NewsletterConfirm = lazy(() => import('./components/NewsletterConfirm'))
+const About = lazy(() => import('./pages/About'))
 
 const App = () => {
   const { value } = useAppContext();
@@ -26,6 +28,7 @@ const App = () => {
   return (
     <div className="min-h-screen w-full bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
       <Toaster/>
+      <Suspense fallback={<div className="min-h-screen flex items-center justify-center text-zinc-200">Loading...</div>}>
       <Routes>
         <Route path='/' element={<Home/>}/>
         <Route path='/blog/:id' element={<Blog/>}/>
@@ -51,6 +54,7 @@ const App = () => {
         <Route path='/newsletter/confirm/:token' element={<NewsletterConfirm/>}/>
         <Route path='/about' element={<About/>}/>
       </Routes>
+      </Suspense>
     </div>
   )
 }
