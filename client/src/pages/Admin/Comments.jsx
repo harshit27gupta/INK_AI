@@ -28,12 +28,12 @@ const Comments = () => {
         placeholderData: keepPreviousData
     });
 
-    if (commentsLoading) return <div>Loading...</div>;
-    if (commentsError) return <div className="text-red-400">{commentsError.message}</div>;
+    if (commentsLoading) return <div className="md:ml-64 p-8 text-zinc-200">Loading...</div>;
+    if (commentsError) return <div className="md:ml-64 p-8 text-red-400">{commentsError.message}</div>;
 
     return (
-        <div className="ml-64 min-h-screen p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
-            <div className='flex justify-between items-center max-w-3xl mb-8'>
+        <div className="md:ml-64 min-h-screen px-4 pt-4 pb-28 md:p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+            <div className='flex flex-wrap gap-4 justify-between items-center max-w-4xl mb-8'>
                 <h1 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent drop-shadow-lg">Comments</h1>
                 <div className='flex gap-4'>
                     <button
@@ -55,7 +55,7 @@ const Comments = () => {
                     <thead className='text-xs text-zinc-300 text-left uppercase bg-white/5'>
                         <tr>
                             <th scope="col" className="px-4 py-4">Blog Title and Comments</th>
-                            <th scope="col" className="px-4 py-4">Date</th>
+                            <th scope="col" className="px-4 py-4 max-sm:hidden">Date</th>
                             <th scope="col" className="px-4 py-4">Action</th>
                         </tr>
                     </thead>

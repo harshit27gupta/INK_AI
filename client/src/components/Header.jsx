@@ -30,7 +30,7 @@ const Header = () => {
         <input
           type="text"
           placeholder="Search blog topics..."
-          className="flex-1 bg-transparent outline-none text-zinc-100 placeholder-zinc-400 px-2 py-1 sm:py-2 text-base sm:text-lg"
+          className="flex-1 min-w-0 bg-transparent outline-none text-zinc-100 placeholder-zinc-400 px-2 py-1 sm:py-2 text-base sm:text-lg"
           value={input}
           ref={inputRef}
           onChange={handleInputChange}

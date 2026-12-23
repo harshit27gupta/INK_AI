@@ -25,11 +25,11 @@ const ListBlog = () => {
         placeholderData: keepPreviousData
     });
 
-    if (blogsLoading) return <div>Loading...</div>;
-    if (blogsError) return <div className="text-red-400">{blogsError.message}</div>;
+    if (blogsLoading) return <div className="md:ml-64 p-8 text-zinc-200">Loading...</div>;
+    if (blogsError) return <div className="md:ml-64 p-8 text-red-400">{blogsError.message}</div>;
 
     return (
-        <div className="ml-64 min-h-screen p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+        <div className="md:ml-64 min-h-screen px-4 pt-4 pb-28 md:p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
             <h1 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-10 drop-shadow-lg">All Blogs</h1>
             <div className='relative max-w-4xl overflow-x-auto shadow-2xl rounded-2xl scrollbar-hide bg-white/10 backdrop-blur-md border border-white/20'>
                 <table className='w-full text-sm text-zinc-200'>

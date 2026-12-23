@@ -9,6 +9,9 @@ import toast from 'react-hot-toast'
 import { useQuery } from '@tanstack/react-query'
 import Notfound from '../components/Notfound'
 import { cleanHtml } from '../utils/cleanHtml'
+import { usePageTitle } from '../utils/usePageTitle'
+
+const readingMinutes = (html) => Math.max(1, Math.round(html.replace(/<[^>]*>/g, ' ').trim().split(/\s+/).length / 200));
 function BlogSkeleton() {
   return (
     <div className="w-full max-w-3xl mx-auto animate-pulse">
@@ -47,6 +50,8 @@ const Blog = () => {
     queryFn: async () => (await axios.get(`/api/blog/${id}`)).data.blog,
     retry: (count, error) => error.response?.status !== 404 && count < 2,
   });
+
+  usePageTitle(data?.title);
 
   const fetchComments = async (axios, id) => {
     const { data } = await axios.post(`/api/blog/comments`, { blog_id: id });
@@ -106,7 +111,7 @@ const Blog = () => {
   return (
     <div>
       <Navbar/>
-      <div className="min-h-screen flex flex-col items-center py-10 px-2">
+      <div className="min-h-screen flex flex-col items-center py-10 px-4">
         <div className="w-full max-w-3xl mx-auto">
           {/* Blog Image */}
           {data.image && (
@@ -125,6 +130,8 @@ const Blog = () => {
                 <span>{data?.author?.name || "Admin"}</span>
             <span className="w-1 h-1 bg-[#9CA3AF] rounded-full"></span>
             <span>Published {moment(data.createdAt).format('MMM Do, YYYY')}</span>
+            <span className="w-1 h-1 bg-[#9CA3AF] rounded-full"></span>
+            <span>{readingMinutes(data.description)} min read</span>
           </div>
           {/* Divider */}
           <div className="border-t border-zinc-700 mb-8"></div>

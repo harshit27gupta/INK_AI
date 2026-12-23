@@ -27,11 +27,11 @@ const Dashboard = () => {
         enabled: !!role
     });
 
-    if (dashboardLoading) return <div>Loading...</div>;
-    if (dashboardError) return <div className="text-red-400">{dashboardError.message}</div>;
+    if (dashboardLoading) return <div className="md:ml-64 p-8 text-zinc-200">Loading...</div>;
+    if (dashboardError) return <div className="md:ml-64 p-8 text-red-400">{dashboardError.message}</div>;
 
     return (
-        <div className="ml-64 min-h-screen p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+        <div className="md:ml-64 min-h-screen px-4 pt-4 pb-28 md:p-8 bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
             <h1 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-10 drop-shadow-lg">{role === 'admin' ? 'Admin ' : 'User '}Dashboard </h1>
             <div className='flex flex-wrap gap-6 mb-12'>
                 <div className='flex items-center gap-4 bg-white/10 backdrop-blur-md p-6 min-w-[200px] rounded-2xl shadow-lg cursor-pointer hover:scale-105 transition-all border border-white/20'>

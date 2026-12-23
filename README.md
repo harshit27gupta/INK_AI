@@ -19,7 +19,7 @@ Infinite Scroll & Pagination: The server sends 12 posts at a time, with a short 
 Search & Categories: Search titles, subtitles and categories on the server.
 Newsletter Subscription: Stay updated with the latest posts and news.
 Performance Optimizations: React Query caching, MongoDB indexing, and code splitting for a fast, smooth experience.
-Modern UI/UX: Beautiful, responsive design with dark mode, skeleton loaders, and accessibility best practices.
+Modern UI/UX: Works on phones and desktops, with skeleton loaders while pages load.
 Secure Authentication: Hashed passwords, expiring sessions and limits on login attempts.
 Admin Controls: Publish, unpublish or delete any blog, and approve comments the AI is unsure about.
 Drafts: Save a post as a private draft and publish it later.
@@ -30,10 +30,6 @@ Frontend: React, Vite, Tailwind CSS
 State Management: React Context, React Query
 Backend: Node.js, Express, MongoDB 
 AI Integration: Blog content generation and comment moderation
-
-Desktop-Only Notice
-> Note:
-> InkAI is currently optimized for desktop view only. Please avoid opening it on your phone, as the UI may break on smaller screens.
 
 Getting Started
 Clone the repository: 

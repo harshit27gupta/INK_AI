@@ -105,3 +105,28 @@ body {
   color: #93C5FD; /* soft sky-blue link for good visibility */
   text-decoration: underline;
 }
+
+/* The Quill editor is made for a white page, so give it readable colours here */
+.editor .ql-toolbar.ql-snow,
+.editor .ql-container.ql-snow {
+  border-color: rgb(255 255 255 / 0.25);
+}
+.editor .ql-editor {
+  font-size: 15px;
+  color: #E5E7EB;
+}
+.editor .ql-editor.ql-blank::before {
+  color: #A1A1AA;
+}
+.editor .ql-snow .ql-picker {
+  color: #E5E7EB;
+}
+.editor .ql-snow .ql-stroke {
+  stroke: #E5E7EB;
+}
+.editor .ql-snow .ql-fill {
+  fill: #E5E7EB;
+}
+.editor .ql-snow .ql-picker-options {
+  background: #312E81;
+}
