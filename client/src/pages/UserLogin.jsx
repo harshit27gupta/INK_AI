@@ -2,8 +2,10 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAppContext } from '../Context/AppContext';
 import toast from 'react-hot-toast';
+import { usePageTitle } from '../utils/usePageTitle';
 
 const UserLogin = () => {
+  usePageTitle('Login');
   const navigate = useNavigate();
   const { value } = useAppContext();
   const { axios, setToken, setUser, loading } = value;
@@ -62,14 +64,14 @@ const UserLogin = () => {
   // Show loading state while AppContext is initializing
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+      <div className="min-h-screen px-4 flex items-center justify-center bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
         <div className="text-white">Loading...</div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
+    <div className="min-h-screen px-4 flex items-center justify-center bg-gradient-to-br from-indigo-900 via-purple-900 to-pink-900">
       <form onSubmit={handleSubmit} className="w-full max-w-md bg-white/10 backdrop-blur-md rounded-2xl shadow-2xl border border-white/20 p-8 flex flex-col gap-6">
         <h1 className="text-3xl sm:text-4xl font-extrabold bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent mb-2 text-center">User Login</h1>
         <p className="text-center text-zinc-200 mb-4">Login to your account to access personalized features.</p>
@@ -92,7 +94,7 @@ const UserLogin = () => {
             className="rounded-lg px-4 py-3 bg-white/20 text-zinc-100 placeholder-zinc-400 border border-white/20 focus:outline-none focus:ring-2 focus:ring-indigo-400 transition-all w-full pr-10"
           />
           <span
-            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-black hover:text-indigo-400"
+            className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-zinc-300 hover:text-indigo-300"
             onClick={() => setShowPassword((prev) => !prev)}
             tabIndex={0}
             role="button"
